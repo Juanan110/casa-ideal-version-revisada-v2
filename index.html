@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>¿Cuál es tu casa ideal?</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f4f0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 1rem; }
+  .card { background: white; border-radius: 16px; padding: 2rem; max-width: 540px; width: 100%; box-shadow: 0 2px 16px rgba(0,0,0,0.08); }
+  .header { text-align: center; margin-bottom: 2rem; }
+  .header h1 { font-size: 22px; font-weight: 600; color: #1a1a1a; margin-bottom: 4px; }
+  .header p { font-size: 14px; color: #888; }
+  .progress-bar { height: 4px; background: #eee; border-radius: 2px; margin-bottom: 2rem; }
+  .progress-fill { height: 100%; background: #7F77DD; border-radius: 2px; transition: width 0.4s ease; }
+  .q-label { font-size: 12px; color: #aaa; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem; }
+  .q-text { font-size: 19px; font-weight: 600; color: #1a1a1a; margin-bottom: 1.5rem; line-height: 1.4; }
+  .options { display: flex; flex-direction: column; gap: 10px; }
+  .opt-btn { background: white; border: 1.5px solid #e5e5e5; border-radius: 12px; padding: 14px 18px; text-align: left; cursor: pointer; font-size: 15px; color: #1a1a1a; transition: border-color 0.15s, background 0.15s; display: flex; align-items: center; gap: 12px; font-family: inherit; }
+  .opt-btn:hover { border-color: #7F77DD; background: #f8f7ff; }
+  .opt-btn.selected { border: 2px solid #7F77DD; background: #EEEDFE; color: #3C3489; }
+  .opt-icon { font-size: 20px; flex-shrink: 0; }
+  .result-section { text-align: center; }
+  .result-emoji { font-size: 56px; margin-bottom: 1rem; }
+  .result-label { font-size: 13px; color: #aaa; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem; }
+  .result-name { font-size: 24px; font-weight: 700; color: #1a1a1a; margin-bottom: 1rem; }
+  .result-desc { font-size: 15px; color: #555; line-height: 1.7; margin-bottom: 2rem; }
+  .restart-btn { background: transparent; border: 1.5px solid #ddd; border-radius: 10px; padding: 10px 22px; cursor: pointer; font-size: 14px; color: #666; font-family: inherit; transition: background 0.15s; }
+  .restart-btn:hover { background: #f5f5f5; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="header">
+    <h1>🏠 ¿Cuál es tu casa ideal?</h1>
+    <p>Responde 4 preguntas y descúbrelo</p>
+  </div>
+
+  <div id="quiz-screen">
+    <div class="progress-bar"><div class="progress-fill" id="progress" style="width:25%"></div></div>
+    <p class="q-label" id="q-label">Pregunta 1 de 4</p>
+    <p class="q-text" id="q-text"></p>
+    <div class="options" id="options"></div>
+  </div>
+
+  <div id="result-screen" class="hidden result-section">
+    <div class="result-emoji" id="r-emoji"></div>
+    <p class="result-label">Tu casa ideal es...</p>
+    <p class="result-name" id="r-name"></p>
+    <p class="result-desc" id="r-desc"></p>
+    <button class="restart-btn" onclick="restart()">↺ Repetir el test</button>
+  </div>
+</div>
+
+<script>
+const questions = [
+  {
+    text: "¿Dónde quieres vivir?",
+    options: [
+      { text: "En una ciudad grande con mucha gente", icon: "🏙️", scores: [0, 0, 2] },
+      { text: "En un pueblo tranquilo rodeado de naturaleza", icon: "🌿", scores: [0, 2, 0] },
+      { text: "Cerca del mar", icon: "🌊", scores: [1, 0, 1] }
+    ]
+  },
+  {
+    text: "¿Qué espacio de una casa te gusta más?",
+    options: [
+      { text: "Un patio con fuente y plantas", icon: "⛲", scores: [2, 0, 0] },
+      { text: "Una cocina con objetos tradicionales", icon: "🍳", scores: [0, 2, 0] },
+      { text: "Una habitacion grande en tonos claros", icon: "🛋️", scores: [0, 0, 2] }
+    ]
+  },
+  {
+    text: "¿Qué decoración te gusta más?",
+    options: [
+      { text: "Azulejos de colores, arcos y madera tallada", icon: "🎨", scores: [2, 0, 0] },
+      { text: "Paredes blancas, vigas y piedra", icon: "🏚️", scores: [0, 2, 0] },
+      { text: "Líneas limpias y estilo minimalista", icon: "📐", scores: [0, 0, 2] }
+    ]
+  },
+  {
+    text: "¿Qué actividad te gusta más hacer en casa?",
+    options: [
+      { text: "Tomar el té en un patio tranquilo", icon: "🍵", scores: [2, 0, 0] },
+      { text: "Hacer una comida familiar", icon: "🍽️", scores: [0, 2, 0] },
+      { text: "Ver una serie cómodo en el sofá", icon: "📺", scores: [0, 0, 2] }
+    ]
+  }
+];
+
+const results = [
+  { name: "Un riad marroquí", emoji: "🌿", desc: "Te encanta la calma, la belleza artesanal y los espacios que invitan a la contemplación. Patios con fuentes, azulejos de colores y jardines interiores son lo tuyo." },
+  { name: "Una casa rural manchega", emoji: "🌾", desc: "Valoras la naturaleza, la tranquilidad y el contacto con la tierra. Una casa con jardín amplio, piedra y madera, donde el tiempo pasa despacio." },
+  { name: "Una vivienda moderna", emoji: "🏙️", desc: "Te gustan los espacios funcionales, luminosos y bien diseñados. El confort contemporáneo y vivir cerca de todo es lo que define tu hogar ideal." }
+];
+
+let current = 0, scores = [0, 0, 0];
+
+function render() {
+  const q = questions[current];
+  document.getElementById('q-label').textContent = `Pregunta ${current + 1} de ${questions.length}`;
+  document.getElementById('q-text').textContent = q.text;
+  document.getElementById('progress').style.width = `${((current + 1) / questions.length) * 100}%`;
+  const opts = document.getElementById('options');
+  opts.innerHTML = '';
+  q.options.forEach((o, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    btn.innerHTML = `<span class="opt-icon">${o.icon}</span>${o.text}`;
+    btn.onclick = () => choose(i);
+    opts.appendChild(btn);
+  });
+}
+
+function choose(i) {
+  questions[current].options[i].scores.forEach((s, j) => scores[j] += s);
+  document.querySelectorAll('.opt-btn').forEach((b, j) => {
+    if (j === i) b.classList.add('selected');
+    b.onclick = null;
+  });
+  setTimeout(() => {
+    current++;
+    if (current < questions.length) render();
+    else showResult();
+  }, 350);
+}
+
+function showResult() {
+  const best = scores.indexOf(Math.max(...scores));
+  const r = results[best];
+  document.getElementById('r-emoji').textContent = r.emoji;
+  document.getElementById('r-name').textContent = r.name;
+  document.getElementById('r-desc').textContent = r.desc;
+  document.getElementById('quiz-screen').classList.add('hidden');
+  document.getElementById('result-screen').classList.remove('hidden');
+}
+
+function restart() {
+  current = 0; scores = [0, 0, 0];
+  document.getElementById('quiz-screen').classList.remove('hidden');
+  document.getElementById('result-screen').classList.add('hidden');
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
